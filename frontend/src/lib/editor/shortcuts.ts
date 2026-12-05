@@ -23,6 +23,7 @@ export interface KeyLike {
 const TOOL_KEYS: Record<string, EditorTool> = {
   KeyV: "select",
   KeyP: "polygon",
+  KeyS: "sam",
   KeyB: "brush",
   KeyE: "eraser",
 };
@@ -87,6 +88,7 @@ export function shortcutGroups(isMac: boolean): ShortcutGroup[] {
       rows: [
         { keys: ["V"], label: "Select" },
         { keys: ["P"], label: "Polygon" },
+        { keys: ["S"], label: "Smart select" },
         { keys: ["B"], label: "Brush" },
         { keys: ["E"], label: "Eraser" },
         { keys: ["Esc"], label: "Cancel the current tool" },

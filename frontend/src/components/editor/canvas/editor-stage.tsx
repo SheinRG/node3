@@ -10,6 +10,7 @@ import { useEditorStageGestures } from "@/hooks/use-editor-stage-gestures";
 import { refreshEditorImageUrl } from "@/lib/editor/image-url";
 import { stageCursor } from "@/lib/editor/tools";
 import { useEditorStore } from "@/stores/editor-store";
+import { ScanOverlay } from "../sam/scan-overlay";
 import { StageShimmer } from "../stage-shimmer";
 import { ZoomControls } from "./zoom-controls";
 
@@ -88,6 +89,7 @@ export function EditorStage() {
       )}
       {status === "loading" && <StageShimmer label="Loading your photo…" />}
       {status === "error" && <PhotoError />}
+      {image && <ScanOverlay />}
       {image && <ZoomControls />}
     </section>
   );
