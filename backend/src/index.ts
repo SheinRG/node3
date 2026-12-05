@@ -2,6 +2,7 @@ import { config as loadDotenv } from "dotenv";
 import { createApp } from "./app.js";
 import { parseConfig, type AppConfig } from "./config.js";
 import { createGeminiDetector } from "./providers/detect.js";
+import { createGroqDetector } from "./providers/groq-detect.js";
 import { createRenderProvider } from "./providers/render-provider.js";
 
 loadDotenv({ quiet: true });
@@ -15,7 +16,11 @@ try {
 }
 
 const renderProvider = config.render ? createRenderProvider(config.render, config.aiTimeoutMs) : null;
-const detector = config.detect ? createGeminiDetector(config.detect) : null;
+const detector = !config.detect
+  ? null
+  : config.detect.provider === "groq"
+    ? createGroqDetector(config.detect)
+    : createGeminiDetector(config.detect);
 
 const app = createApp({
   config,
@@ -32,7 +37,7 @@ const server = app.listen(config.port, (error) => {
   console.log(`Facade API listening on http://localhost:${config.port}`);
   console.log(`  CORS origins: ${config.frontendOrigins.join(", ")}`);
   console.log(`  AI render:    ${renderProvider ? `${renderProvider.name} (${renderProvider.model})` : "off"}`);
-  console.log(`  Auto-detect:  ${detector ? `gemini (${detector.model})` : "off"}`);
+  console.log(`  Auto-detect:  ${detector ? `${config.detect?.provider} (${detector.model})` : "off"}`);
   for (const warning of config.warnings) console.log(`  note: ${warning}`);
 });
 

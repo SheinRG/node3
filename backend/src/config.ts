@@ -27,7 +27,7 @@ export interface AppConfig {
   /** null = AI render disabled */
   render: RenderConfig | null;
   /** null = auto-detect disabled */
-  detect: { apiKey: string; model: string } | null;
+  detect: { provider: "gemini" | "groq"; apiKey: string; model: string } | null;
   limits: { renderPerHour: number; detectPerHour: number };
   aiTimeoutMs: number;
   /** Human-readable notes about disabled features. */
@@ -45,6 +45,8 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_IMAGE_MODEL: z.string().default(DEFAULT_MODELS.geminiImage),
   GEMINI_VISION_MODEL: z.string().default(DEFAULT_MODELS.geminiVision),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_VISION_MODEL: z.string().default("qwen/qwen3.8-27b"),
   REPLICATE_API_TOKEN: z.string().optional(),
   REPLICATE_INPAINT_MODEL: z.string().default(DEFAULT_MODELS.replicateInpaint),
   RENDER_LIMIT_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(5),
@@ -110,9 +112,11 @@ export function parseConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
 
   let detect: AppConfig["detect"] = null;
   if (env.GEMINI_API_KEY) {
-    detect = { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_VISION_MODEL };
+    detect = { provider: "gemini", apiKey: env.GEMINI_API_KEY, model: env.GEMINI_VISION_MODEL };
+  } else if (env.GROQ_API_KEY) {
+    detect = { provider: "groq", apiKey: env.GROQ_API_KEY, model: env.GROQ_VISION_MODEL };
   } else {
-    warnings.push("GEMINI_API_KEY is empty: auto-detect disabled.");
+    warnings.push("No GEMINI_API_KEY or GROQ_API_KEY: auto-detect disabled.");
   }
 
   return {
