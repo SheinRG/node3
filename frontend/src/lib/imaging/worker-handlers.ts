@@ -1,8 +1,10 @@
+import { measureRegions, type MeasurableRegion, type RegionMeasurement } from "@/lib/estimation/area";
 import type { PixelBuffer } from "@/types/geometry";
 import type { TextureId } from "@/types/material";
 import { renderRegionLayer, type LayerTexture } from "./compositor";
 import { maskBoundingBox } from "./mask-core";
 import { analyzeQuality } from "./quality";
+import { decodeRLE } from "./rle";
 import { buildMipChain } from "./texture-sampler";
 import { generateTexture, isOverlayTexture } from "./textures";
 import type {
@@ -11,6 +13,7 @@ import type {
   ImagingRequest,
   ImagingResponse,
   ImagingResult,
+  MeasurePayload,
 } from "./worker-protocol";
 
 /**
@@ -54,6 +57,33 @@ export function textureCacheSize(): number {
   return textureCache.size;
 }
 
+/**
+ * Decodes each region's RLE mask and measures it in real units. Regions whose
+ * mask does not match the image size or cannot be decoded are left out, so
+ * the estimate lists them as "not measured" instead of failing as a whole.
+ */
+export function measureRleRegions(payload: MeasurePayload): RegionMeasurement[] {
+  const { width, height } = payload.imageSize;
+  const regions: MeasurableRegion[] = [];
+  for (const region of payload.regions) {
+    if (region.suggested || region.mask.width !== width || region.mask.height !== height) continue;
+    try {
+      const { id, type, pillarSides, railingHeightFt } = region;
+      regions.push({ id, type, pillarSides, railingHeightFt, mask: decodeRLE(region.mask) });
+    } catch {
+      // invalid RLE: skip this region only
+    }
+  }
+  return measureRegions({
+    regions,
+    H: payload.H,
+    ftPerPx: payload.ftPerPx,
+    accuracyPct: payload.accuracyPct,
+    perspectiveApplied: payload.perspectiveApplied,
+    settings: payload.settings,
+  });
+}
+
 function transferList(buffer: PixelBuffer): Transferable[] {
   const backing = buffer.data.buffer;
   return backing instanceof ArrayBuffer ? [backing] : [];
@@ -76,6 +106,8 @@ const handlers: Handlers = {
     });
     return { result: { layer, bounds: maskBoundingBox(payload.mask) }, transfer: transferList(layer) };
   },
+
+  measure: (payload) => ({ result: measureRleRegions(payload), transfer: [] }),
 };
 
 function runHandler<K extends ImagingMessageType>(type: K, payload: ImagingPayload<K>): HandlerOutput<K> {

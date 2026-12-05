@@ -1,3 +1,4 @@
+import type { RegionMeasurement } from "@/lib/estimation/area";
 import type { PixelBuffer } from "@/types/geometry";
 import type { QualityReport } from "./quality";
 import type {
@@ -5,6 +6,7 @@ import type {
   ImagingPayload,
   ImagingResponse,
   ImagingResult,
+  MeasurePayload,
   RenderLayerPayload,
   RenderLayerResult,
 } from "./worker-protocol";
@@ -102,6 +104,11 @@ export function runQualityCheck(
  */
 export function renderRegionLayerInWorker(params: RenderLayerPayload): Promise<RenderLayerResult> {
   return sendImagingRequest("renderLayer", params);
+}
+
+/** Real-world measurements of every accepted region (masks are decoded in the worker). */
+export function measureRegionsInWorker(payload: MeasurePayload): Promise<RegionMeasurement[]> {
+  return sendImagingRequest("measure", payload);
 }
 
 /** Stops the worker and rejects pending requests; the next call starts a new one. */

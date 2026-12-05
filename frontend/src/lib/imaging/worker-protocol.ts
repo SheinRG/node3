@@ -1,5 +1,8 @@
+import type { RegionType } from "@/data/region-types";
+import type { RegionMeasurement } from "@/lib/estimation/area";
 import type { BinaryMask, Mat3, PixelBuffer } from "@/types/geometry";
 import type { TextureId } from "@/types/material";
+import type { ProjectSettings, RLEMask } from "@/types/project";
 import type { PixelRect } from "./mask-core";
 import type { QualityReport } from "./quality";
 
@@ -45,9 +48,32 @@ export interface RenderLayerResult {
   bounds: PixelRect | null;
 }
 
+export interface MeasureRegionInput {
+  id: string;
+  type: RegionType;
+  /** image-space RLE, decoded inside the worker */
+  mask: RLEMask;
+  pillarSides?: number;
+  railingHeightFt?: number;
+  suggested?: boolean;
+}
+
+export interface MeasurePayload {
+  /** processed photo size; masks of another size (or undecodable) are skipped */
+  imageSize: { width: number; height: number };
+  /** image px -> rectified px */
+  H: Mat3;
+  ftPerPx: number;
+  accuracyPct: number;
+  perspectiveApplied: boolean;
+  settings: Pick<ProjectSettings, "defaultPillarSides" | "defaultRailingHeightFt">;
+  regions: MeasureRegionInput[];
+}
+
 export interface ImagingMessages {
   quality: { request: QualityPayload; result: QualityReport };
   renderLayer: { request: RenderLayerPayload; result: RenderLayerResult };
+  measure: { request: MeasurePayload; result: RegionMeasurement[] };
 }
 
 export type ImagingMessageType = keyof ImagingMessages;
