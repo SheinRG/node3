@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { REGION_TYPES } from "@/data/region-types";
-import { isSupabaseConfigured, publicEnv } from "@/lib/env";
-import { createClient } from "@/lib/supabase/client";
+import { publicEnv } from "@/lib/env";
 
 /**
  * Client for the optional Facade backend (AI render + auto-detect).
@@ -21,8 +20,7 @@ let capabilitiesPromise: Promise<Capabilities> | null = null;
 export function getCapabilities(): Promise<Capabilities> {
   if (capabilitiesPromise) return capabilitiesPromise;
   const base = publicEnv.apiUrl;
-  // AI routes need a signed-in user, so local demo mode never has them.
-  if (!base || !isSupabaseConfigured()) return (capabilitiesPromise = Promise.resolve(DISABLED));
+  if (!base) return (capabilitiesPromise = Promise.resolve(DISABLED));
   capabilitiesPromise = fetch(`${base}/api/capabilities`, { signal: AbortSignal.timeout(5000) })
     .then(async (res) => (res.ok ? capabilitiesSchema.parse(await res.json()) : DISABLED))
     .catch(() => DISABLED);
@@ -33,18 +31,15 @@ const errorSchema = z.object({ error: z.object({ code: z.string(), message: z.st
 
 export class AiError extends Error {}
 
-/** POSTs JSON to the backend with the Supabase access token. */
+/** POSTs JSON to the backend (it rate-limits per client). */
 export async function postAi<T>(path: string, body: unknown, schema: z.ZodType<T>, timeoutMs = 70_000): Promise<T> {
   const base = publicEnv.apiUrl;
   if (!base) throw new AiError("The AI service isn't configured.");
-  const { data } = await createClient().auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new AiError("Sign in again to use AI features.");
   let res: Response;
   try {
     res = await fetch(`${base}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });

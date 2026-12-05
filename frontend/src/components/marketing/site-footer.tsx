@@ -13,8 +13,7 @@ const COLUMNS = [
   {
     title: "Account",
     links: [
-      { href: "/login", label: "Sign in" },
-      { href: "/signup", label: "Create an account" },
+      { href: "/dashboard", label: "My projects" },
     ],
   },
 ] as const;

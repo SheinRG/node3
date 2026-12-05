@@ -2,8 +2,7 @@ import cors from "cors";
 import express, { type Express } from "express";
 import type { AppConfig } from "./config.js";
 import { createRateLimiter } from "./lib/rate-limiter.js";
-import type { TokenVerifier } from "./lib/supabase-auth.js";
-import { requireAuth } from "./middleware/auth.js";
+import { identifyClient } from "./middleware/auth.js";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import type { Detector } from "./providers/detect.js";
 import type { RenderProvider } from "./providers/render-provider.js";
@@ -16,8 +15,6 @@ const HOUR_MS = 60 * 60 * 1000;
 /** Everything the app needs. Tests pass fakes; index.ts passes the real ones. */
 export interface AppDeps {
   config: AppConfig;
-  /** null when Supabase is not configured */
-  verifyToken: TokenVerifier | null;
   /** null when AI render is disabled */
   renderProvider: RenderProvider | null;
   /** null when auto-detect is disabled */
@@ -26,14 +23,16 @@ export interface AppDeps {
   now?: () => number;
 }
 
-export function createApp({ config, verifyToken, renderProvider, detector, now }: AppDeps): Express {
+export function createApp({ config, renderProvider, detector, now }: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
+  // Behind a host proxy (Render, Railway...) req.ip should be the real client.
+  app.set("trust proxy", 1);
   app.use(
     cors({
       origin: config.frontendOrigins,
       methods: ["GET", "POST"],
-      allowedHeaders: ["Authorization", "Content-Type"],
+      allowedHeaders: ["Content-Type"],
       maxAge: 600,
     }),
   );
@@ -42,7 +41,7 @@ export function createApp({ config, verifyToken, renderProvider, detector, now }
     res.json({ ok: true });
   });
 
-  const auth = requireAuth(verifyToken);
+  const auth = identifyClient();
   const { renderPerHour, detectPerHour } = config.limits;
 
   app.use(

@@ -62,7 +62,7 @@ export function FormField({ id, label, error, hint, action, className, children 
   );
 }
 
-/** Form-level error (e.g. from Supabase) shown above the submit button. */
+/** Form-level error shown above the submit button. */
 export function FormAlert({ message }: { message: string | null }) {
   return (
     <AnimatePresence initial={false}>

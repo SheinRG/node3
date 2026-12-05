@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { fieldA11y, FormField } from "@/components/auth/form-field";
+import { fieldA11y, FormField } from "./form-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

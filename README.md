@@ -4,7 +4,7 @@
 
 > Hero GIF: _add `docs/screenshots/demo.gif`_ · Live demo: _add link_
 >
-> **Try it without an account:** if Supabase isn't configured the app runs in *demo mode* and keeps projects in your browser, so the whole flow works with zero setup.
+> **No account, no database:** projects and photos are saved privately in your browser (IndexedDB), so the whole flow works with zero setup.
 
 ---
 
@@ -30,35 +30,27 @@ flowchart LR
     SAM[[SAM worker<br/>Transformers.js SlimSAM]]
     IMG[[Imaging worker<br/>quality, textures, areas]]
     EST[Estimation engine<br/>pure TypeScript]
-    IDB[(IndexedDB<br/>demo mode)]
+    IDB[(IndexedDB<br/>projects + photos)]
     UI <--> SAM
     UI <--> IMG
     UI --> EST
     UI <--> IDB
   end
-  subgraph Supabase
-    AUTH[Auth<br/>email + anonymous]
-    DB[(Postgres + RLS)]
-    ST[(Storage<br/>private bucket)]
-  end
   subgraph Backend[backend/ Express]
-    API[/api/render, /api/detect<br/>auth + rate limit/]
+    API[/api/render, /api/detect<br/>rate limit per client/]
   end
   AI[(Gemini / Replicate<br/>optional)]
-  UI <--> AUTH
-  UI <--> DB
-  UI <--> ST
-  UI -- bearer token --> API
+  UI --> API
   API --> AI
 ```
 
 Key decisions:
 
 - **Segmentation runs in the browser.** SlimSAM in a Web Worker means no GPU server and no API key for the core flow; it falls back to WASM, and to the polygon tool if the model can't load.
-- **Two small deployables.** `frontend/` (Next.js) does everything users see; `backend/` (Express) only holds AI keys and proxies the optional render / auto-detect calls with auth and rate limits. Data goes straight to Supabase, protected by row-level security.
+- **Two small deployables.** `frontend/` (Next.js) does everything users see; `backend/` (Express) only holds AI keys and proxies the optional render / auto-detect calls with rate limits.
+- **Local-first storage.** Projects, masks and photos live in the browser's IndexedDB behind a small data API (`lib/projects`), so there are no accounts, no database server and no hosting cost; the API is shaped so a cloud database could be added later without touching the editor.
 - **Procedural preview first, AI render second.** The instant preview is deterministic and always works; the photorealistic render is an optional extra that may hallucinate details and is labelled as such.
 - **Pure estimation module.** All maths lives in `lib/estimation` with no React/DOM imports, so it is unit tested and the UI, PDF and docs use the same numbers.
-- **Demo mode.** Without Supabase env vars the same data API stores projects in IndexedDB, so reviewers can try everything without accounts.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -86,7 +78,7 @@ flowchart TD
 | Zustand + zundo | Small editor store with undo/redo |
 | Konva / react-konva | Fast canvas layers for the photo, materials and tools |
 | Transformers.js (SlimSAM) | Click-to-segment fully in the browser |
-| Supabase (Auth, Postgres, Storage) | Accounts, guest sign-in, RLS-protected data, private images |
+| IndexedDB | Local-first project and photo storage, no backend database needed |
 | zod, react-hook-form | Validation of every external input |
 | Recharts, @react-pdf/renderer | Cost charts and a vector PDF report |
 | Vitest | Unit tests for the estimation engine and imaging |
@@ -100,7 +92,7 @@ Prerequisites: Node.js 20+ (22 recommended).
 # frontend
 cd frontend
 npm install
-Copy-Item .env.example .env.local   # optional: leave Supabase empty for demo mode
+Copy-Item .env.example .env.local   # optional
 npm run dev                          # http://localhost:3000
 
 # backend (optional, only for AI render / auto-detect)
@@ -110,18 +102,11 @@ Copy-Item .env.example .env
 npm run dev                          # http://localhost:4000
 ```
 
-To enable accounts and cloud saving:
-
-1. Create a Supabase project and run [`backend/supabase/migrations/0001_init.sql`](backend/supabase/migrations/0001_init.sql) in the SQL editor.
-2. In Authentication → Providers enable **Anonymous sign-ins** (and Manual linking for guest upgrades).
-3. Add `http://localhost:3000/auth/callback` (and your production URL) to the Redirect URLs.
-4. Put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`, and `SUPABASE_URL` / `SUPABASE_ANON_KEY` in `backend/.env`.
-
 Scripts (both folders): `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test`.
 
 ## Deploying
 
-- **Frontend → Vercel:** import the repo, set *Root Directory* to `frontend`, add the `NEXT_PUBLIC_*` env vars (or none, for demo mode). Add `https://<your-domain>/auth/callback` to Supabase Redirect URLs.
+- **Frontend → Vercel:** import the repo and set *Root Directory* to `frontend`. No env vars are required.
 - **Backend → Render / Railway / Fly (optional):** root `backend`, build `npm install && npm run build`, start `npm start`, set the env vars from `backend/.env.example` and `FRONTEND_ORIGIN=https://<your-domain>`, then set `NEXT_PUBLIC_API_URL` on Vercel.
 
 ## Documentation

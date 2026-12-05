@@ -1,7 +1,6 @@
 import { config as loadDotenv } from "dotenv";
 import { createApp } from "./app.js";
 import { parseConfig, type AppConfig } from "./config.js";
-import { createSupabaseVerifier } from "./lib/supabase-auth.js";
 import { createGeminiDetector } from "./providers/detect.js";
 import { createRenderProvider } from "./providers/render-provider.js";
 
@@ -20,9 +19,6 @@ const detector = config.detect ? createGeminiDetector(config.detect) : null;
 
 const app = createApp({
   config,
-  verifyToken: config.supabase
-    ? createSupabaseVerifier(config.supabase.url, config.supabase.anonKey)
-    : null,
   renderProvider,
   detector,
 });

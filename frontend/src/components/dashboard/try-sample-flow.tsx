@@ -9,27 +9,19 @@ import { HouseElevation } from "@/components/brand/house-elevation";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
 import { createProject, projectErrorMessage } from "@/lib/projects";
-import { ensureSession } from "@/lib/supabase/auth";
 import { cn } from "@/lib/utils";
 import { ErrorState } from "./error-state";
 
-const STEPS = ["Starting a guest session", "Creating your sample project", "Opening the editor"] as const;
+const STEPS = ["Preparing the sample photo", "Creating your sample project", "Opening the editor"] as const;
 
 /** Signs in as a guest if needed, creates "Sample house" and hands over to the editor. */
-export function TrySampleFlow({ sampleId, localMode = false }: { sampleId: string; localMode?: boolean }) {
+export function TrySampleFlow({ sampleId }: { sampleId: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
   const start = useCallback(async () => {
-    if (!localMode) {
-      const session = await ensureSession();
-      if (!session.ok) {
-        setError(session.message);
-        return;
-      }
-    }
     setStep(1);
     try {
       const project = await createProject("Sample house");
@@ -38,7 +30,7 @@ export function TrySampleFlow({ sampleId, localMode = false }: { sampleId: strin
     } catch (err) {
       setError(projectErrorMessage(err));
     }
-  }, [router, sampleId, localMode]);
+  }, [router, sampleId]);
 
   useEffect(() => {
     // Guard against React StrictMode running the effect twice (two projects).

@@ -14,9 +14,7 @@ flowchart TB
     PDF["@react-pdf report"]
     Data["lib/projects data API"]
   end
-  Proxy["proxy.ts<br/>session refresh + route guards"]
-  SB[("Supabase<br/>Auth · Postgres+RLS · Storage")]
-  IDB[("IndexedDB<br/>demo mode")]
+  IDB[("IndexedDB<br/>projects + photos")]
   BE["backend/ Express<br/>/api/render · /api/detect"]
   AI[("Gemini / Replicate")]
 
@@ -25,19 +23,17 @@ flowchart TB
   Canvas <--> IMGW
   Store --> Est --> PDF
   Store <--> Data
-  Data <--> SB
   Data <--> IDB
-  Pages -. requests .-> Proxy -.-> SB
-  Store -- "bearer token" --> BE --> AI
+  Store --> BE --> AI
 ```
 
 ## Folders
 
 ```
 frontend/
-  src/app/           routes: (marketing), (auth), dashboard, project/[id], try-sample
-  src/components/    ui (shadcn), marketing, motion, dashboard, auth, editor, report
-  src/lib/           estimation, imaging, sam, editor, projects, supabase, ai, report
+  src/app/           routes: (marketing), dashboard, project/[id], try-sample
+  src/components/    ui (shadcn), marketing, motion, dashboard, editor, report
+  src/lib/           estimation, imaging, sam, editor, projects, ai, report
   src/stores/        editor store (document + ui slices, history)
   src/workers/       sam.worker.ts, imaging.worker.ts
   src/data/          materials.ts, region-types.ts
@@ -45,18 +41,17 @@ frontend/
 backend/
   src/routes/        capabilities, render, detect
   src/providers/     render provider interface + gemini + replicate, detect
-  src/middleware/    auth (Supabase token), errors
+  src/middleware/    client id for rate limits, errors
   src/lib/           rate limiter, prompt builder, detection parsing
-  supabase/migrations/0001_init.sql
 ```
 
 ## Data model
 
-`projects` (one row per project, RLS: owner only):
+`projects` object store in IndexedDB (one record per project; photos in a second `images` store):
 
 | Column | Content |
 |---|---|
-| `original_image_path`, `thumbnail_path` | Storage paths `{user_id}/{project_id}/original.jpg` |
+| `original_image_path`, `thumbnail_path` | Keys in the images store, `{owner}/{project_id}/original.jpg` |
 | `image_width`, `image_height` | Processed photo size (≤ 1600 px long side) |
 | `regions` jsonb | `{schemaVersion, items: Region[]}`, each with type, label, RLE mask, optional polygon |
 | `perspective` jsonb | four corners or `skipped` |
@@ -67,7 +62,6 @@ backend/
 
 Every jsonb blob has a `schemaVersion` and is validated with zod (`src/types/project.ts`) on read and write. Masks are run-length encoded to keep rows small.
 
-`profiles` is created by a trigger on sign-up (including anonymous users). Storage bucket `project-images` is private; policies only allow paths that start with the user's own id, and the app displays images with signed URLs.
 
 ## State management
 
@@ -83,19 +77,18 @@ Every jsonb blob has a `schemaVersion` and is validated with zod (`src/types/pro
 
 ## Security
 
-- **Row level security** on every table; storage policies restrict access to `{auth.uid()}/…`.
-- **Server-only keys**: AI keys live only in `backend/.env`. The browser sends its Supabase access token; the backend verifies it (`getClaims`) before calling a provider.
-- **Rate limiting**: per-user sliding window (render 5/hour, detect 20/hour) and a 60 s provider timeout.
-- **Validation**: zod on env, request bodies, provider responses and database rows.
+- **Server-only keys**: AI keys live only in `backend/.env`; the browser never sees them.
+- **Rate limiting**: per-client sliding window (render 5/hour, detect 20/hour) and a 60 s provider timeout.
+- **Private by default**: projects and photos never leave the browser except the photo sent for an optional AI render.
+- **Validation**: zod on env, request bodies, provider responses and every stored record.
 
 ## Graceful degradation
 
 | Missing / failing | Behaviour |
 |---|---|
-| No Supabase | Demo mode: projects in IndexedDB, everything else works |
 | No AI keys / backend | Render and auto-detect open an info dialog |
 | SAM can't load | Toast + switch to the polygon tool |
 | No WebGPU | WASM backend, "compatibility mode" chip |
 | AI error / timeout | Error card with retry; preview unaffected |
-| Save fails | Local draft, "Offline, will retry", backoff |
+| Save fails (storage full / blocked) | Local draft, "will retry", backoff |
 | Huge photo | Downscaled to 1600 px, user informed |

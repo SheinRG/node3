@@ -70,9 +70,7 @@ export function EditorLoadError({
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {signedOut ? (
           <Button asChild size="lg">
-            <Link href={`/login?next=${encodeURIComponent(`/project/${projectId}`)}`}>
-              Sign in again
-            </Link>
+            <Link href="/dashboard">Back to projects</Link>
           </Button>
         ) : (
           <Button size="lg" onClick={onRetry}>

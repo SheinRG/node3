@@ -24,7 +24,6 @@ export type RenderConfig =
 export interface AppConfig {
   port: number;
   frontendOrigins: string[];
-  supabase: { url: string; anonKey: string } | null;
   /** null = AI render disabled */
   render: RenderConfig | null;
   /** null = auto-detect disabled */
@@ -38,8 +37,6 @@ export interface AppConfig {
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   FRONTEND_ORIGIN: z.string().default("http://localhost:3000"),
-  SUPABASE_URL: z.url().optional(),
-  SUPABASE_ANON_KEY: z.string().optional(),
   AI_RENDER_PROVIDER: z
     .string()
     .toLowerCase()
@@ -88,16 +85,6 @@ export function parseConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
   const env = parsed.data;
   const warnings: string[] = [];
 
-  const supabase =
-    env.SUPABASE_URL && env.SUPABASE_ANON_KEY
-      ? { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY }
-      : null;
-  if (!supabase) {
-    warnings.push(
-      "SUPABASE_URL / SUPABASE_ANON_KEY missing: sign-in cannot be verified, so AI render and auto-detect are disabled.",
-    );
-  }
-
   let render: RenderConfig | null = null;
   if (env.AI_RENDER_PROVIDER === "gemini") {
     if (env.GEMINI_API_KEY) {
@@ -131,10 +118,8 @@ export function parseConfig(rawEnv: NodeJS.ProcessEnv): AppConfig {
   return {
     port: env.PORT,
     frontendOrigins: parseOrigins(env.FRONTEND_ORIGIN),
-    supabase,
-    // AI features need a verified user (for rate limiting), so they also need Supabase.
-    render: supabase ? render : null,
-    detect: supabase ? detect : null,
+    render,
+    detect,
     limits: {
       renderPerHour: env.RENDER_LIMIT_PER_HOUR,
       detectPerHour: env.DETECT_LIMIT_PER_HOUR,

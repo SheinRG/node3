@@ -42,8 +42,8 @@ export function AiUnavailableDialog({
             </>
           )}{" "}
           in <code className="font-mono text-[12.5px] text-foreground">backend/.env</code>, point{" "}
-          <code className="font-mono text-[12.5px] text-foreground">NEXT_PUBLIC_API_URL</code> at the backend and sign in
-          with Supabase. See the README for details.
+          <code className="font-mono text-[12.5px] text-foreground">NEXT_PUBLIC_API_URL</code> at the backend. See the
+          README for details.
         </div>
       </DialogContent>
     </Dialog>

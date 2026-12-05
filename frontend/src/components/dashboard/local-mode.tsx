@@ -5,7 +5,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-/** Header chip in local demo mode (no Supabase configured). */
+/** Header chip: projects are stored locally in this browser. */
 export function LocalModeChip() {
   return (
     <Tooltip>
@@ -15,7 +15,7 @@ export function LocalModeChip() {
           className="inline-flex h-9 items-center gap-2 rounded-full border bg-card px-3 text-sm text-muted-foreground"
         >
           <HardDrive className="size-4 text-sage" aria-hidden="true" />
-          Demo mode
+          Saved locally
         </span>
       </TooltipTrigger>
       <TooltipContent>Projects are saved in this browser</TooltipContent>
@@ -30,7 +30,7 @@ export function LocalModeBanner() {
         <HardDrive className="size-4" aria-hidden="true" />
       </span>
       <p className="text-sm leading-relaxed">
-        <span className="font-medium">Demo mode.</span> Your projects and photos are saved privately in this
+        <span className="font-medium">No account needed.</span> Your projects and photos are saved privately in this
         browser. Clearing site data removes them.
       </p>
     </div>

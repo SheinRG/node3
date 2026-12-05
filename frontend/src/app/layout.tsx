@@ -33,7 +33,7 @@ export const viewport: Viewport = {
   themeColor: "#F7F5F0",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"

@@ -54,10 +54,10 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" className="hidden h-9 px-3 md:inline-flex">
-            <Link href="/login">Sign in</Link>
+            <Link href="/dashboard">My projects</Link>
           </Button>
           <Button asChild className="h-9 px-3.5">
-            <Link href="/signup">Try it free</Link>
+            <Link href="/dashboard">Start a project</Link>
           </Button>
           <MobileMenu pathname={pathname} />
         </div>
@@ -95,12 +95,12 @@ function MobileMenu({ pathname }: { pathname: string }) {
         <div className="mt-auto grid gap-2 border-t border-border p-5">
           <SheetClose asChild>
             <Button asChild variant="outline" className="h-10">
-              <Link href="/login">Sign in</Link>
+              <Link href="/dashboard">My projects</Link>
             </Button>
           </SheetClose>
           <SheetClose asChild>
             <Button asChild className="h-10">
-              <Link href="/signup">Try it free</Link>
+              <Link href="/dashboard">Start a project</Link>
             </Button>
           </SheetClose>
         </div>
