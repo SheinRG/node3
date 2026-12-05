@@ -31,7 +31,7 @@ export function LeftPanel() {
   const meta = STEP_META[step];
 
   return (
-    <aside aria-label={`${meta.label} tools`} className="flex h-full w-80 shrink-0 flex-col border-r bg-card">
+    <aside aria-label={`${meta.label} tools`} className={`flex h-full shrink-0 flex-col border-r bg-card ${step === 5 ? "w-[30rem]" : "w-80"}`}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={step}
