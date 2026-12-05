@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { firstName, type SessionUser } from "@/lib/supabase/user";
 import { AccountBanner } from "./account-banner";
+import { LocalModeBanner, LocalModeChip } from "./local-mode";
 import { DashboardShell } from "./dashboard-shell";
 import { ProjectGrid } from "./project-grid";
 import { UpgradeDialog } from "./upgrade-dialog";
@@ -18,13 +19,15 @@ interface DashboardViewProps {
   hasSample: boolean;
   /** `?upgrade=` from the URL: "1" from /signup as a guest, "password" from the email link. */
   upgradeParam: string | null;
+  /** no Supabase: projects live in this browser, no account UI */
+  localMode?: boolean;
 }
 
 function needsUpgrade(user: SessionUser): boolean {
   return user.isAnonymous || user.passwordPending;
 }
 
-export function DashboardView({ initialUser, hasSample, upgradeParam }: DashboardViewProps) {
+export function DashboardView({ initialUser, hasSample, upgradeParam, localMode = false }: DashboardViewProps) {
   const router = useRouter();
   const user = useUser(initialUser);
   const { creating, create } = useCreateProject();
@@ -45,8 +48,10 @@ export function DashboardView({ initialUser, hasSample, upgradeParam }: Dashboar
   const name = firstName(user.displayName);
 
   return (
-    <DashboardShell actions={<UserMenu user={user} onUpgrade={() => setUpgradeOpen(true)} />}>
-      <AccountBanner user={user} onUpgrade={() => setUpgradeOpen(true)} />
+    <DashboardShell
+      actions={localMode ? <LocalModeChip /> : <UserMenu user={user} onUpgrade={() => setUpgradeOpen(true)} />}
+    >
+      {localMode ? <LocalModeBanner /> : <AccountBanner user={user} onUpgrade={() => setUpgradeOpen(true)} />}
 
       <section className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">

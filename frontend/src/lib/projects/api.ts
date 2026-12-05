@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { isLocalMode } from "@/lib/env";
 import { isNetworkAuthError } from "@/lib/supabase/auth-errors";
 import { createClient } from "@/lib/supabase/client";
 import { projectRowSchema, type ProjectRow } from "@/types/project";
@@ -11,6 +12,14 @@ import {
 } from "./defaults";
 import { PROJECT_MESSAGES, ProjectError, toProjectError } from "./errors";
 import { projectFolder, rewriteProjectPath } from "./paths";
+import {
+  localCreateProject,
+  localDeleteProject,
+  localDuplicateProject,
+  localGetProject,
+  localListProjects,
+  localUpdateProject,
+} from "./local-api";
 import { copyFolderFiles, listFolderFiles, removeFiles } from "./storage";
 
 const TABLE = "projects";
@@ -45,8 +54,12 @@ async function requireUserId(supabase: SupabaseClient): Promise<string> {
 }
 
 /** Runs a data-access body and converts anything thrown into a friendly ProjectError. */
-async function run<T>(body: (supabase: SupabaseClient) => Promise<T>): Promise<T> {
+async function run<T>(
+  body: (supabase: SupabaseClient) => Promise<T>,
+  local: () => Promise<T>,
+): Promise<T> {
   try {
+    if (isLocalMode()) return await local();
     return await body(createClient());
   } catch (error) {
     throw toProjectError(error);
@@ -62,7 +75,7 @@ export function listProjects(): Promise<ProjectSummary[]> {
       .order("updated_at", { ascending: false });
     if (error) throw error;
     return z.array(projectSummarySchema).parse(data ?? []);
-  });
+  }, async () => z.array(projectSummarySchema).parse(await localListProjects()));
 }
 
 /** Full project row, or null if it doesn't exist (or isn't the user's). */
@@ -72,7 +85,7 @@ export function getProject(id: string): Promise<ProjectRow | null> {
     const { data, error } = await supabase.from(TABLE).select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     return data ? projectRowSchema.parse(data) : null;
-  });
+  }, () => localGetProject(id));
 }
 
 export function createProject(name?: string): Promise<ProjectRow> {
@@ -90,7 +103,7 @@ export function createProject(name?: string): Promise<ProjectRow> {
       .single();
     if (error) throw error;
     return projectRowSchema.parse(data);
-  });
+  }, () => localCreateProject(name));
 }
 
 export function updateProject(id: string, patch: ProjectPatch): Promise<ProjectRow> {
@@ -104,7 +117,7 @@ export function updateProject(id: string, patch: ProjectPatch): Promise<ProjectR
       .single();
     if (error) throw error;
     return projectRowSchema.parse(data);
-  });
+  }, () => localUpdateProject(id, projectPatchSchema.parse(patch)));
 }
 
 export async function renameProject(id: string, name: string): Promise<ProjectRow> {
@@ -159,7 +172,7 @@ export function duplicateProject(id: string): Promise<ProjectRow> {
       await removeFiles(supabase, copiedFiles).catch(() => undefined);
       throw error;
     }
-  });
+  }, () => localDuplicateProject(id));
 }
 
 /** Deletes the row, then its images. Image cleanup is best effort: the row is what the user sees. */
@@ -174,5 +187,5 @@ export function deleteProject(id: string): Promise<void> {
     } catch {
       // Orphaned images are private and invisible; not worth failing the delete.
     }
-  });
+  }, () => localDeleteProject(id));
 }

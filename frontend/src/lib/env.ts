@@ -52,6 +52,14 @@ export function isSupabaseConfigured(): boolean {
   return getSupabaseConfig() !== null;
 }
 
+/**
+ * Without Supabase the app runs in local demo mode: no accounts, projects and
+ * photos are kept in this browser (IndexedDB).
+ */
+export function isLocalMode(): boolean {
+  return !isSupabaseConfigured();
+}
+
 export function isGoogleAuthEnabled(): boolean {
   return isSupabaseConfigured() && publicEnv.googleAuthEnabled;
 }

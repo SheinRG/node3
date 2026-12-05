@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isLocalMode } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
+import { localSignedUrl, localSignedUrls, localUploadImage } from "./local-api";
 import { ProjectError, toProjectError } from "./errors";
 import {
   isProjectImageKind,
@@ -27,6 +29,7 @@ export async function uploadProjectImage(
     throw new ProjectError("That image name isn't allowed.", "invalid");
   }
   try {
+    if (isLocalMode()) return await localUploadImage(userId, projectId, kind, blob);
     const path = projectImagePath(userId, projectId, kind);
     const { error } = await bucket(createClient()).upload(path, blob, {
       contentType: blob.type || "image/jpeg",
@@ -45,6 +48,7 @@ export async function getSignedImageUrl(
   expiresIn: number = SIGNED_URL_TTL_SECONDS,
 ): Promise<string> {
   try {
+    if (isLocalMode()) return await localSignedUrl(path);
     const { data, error } = await bucket(createClient()).createSignedUrl(path, expiresIn);
     if (error) throw error;
     return data.signedUrl;
@@ -61,6 +65,7 @@ export async function createSignedUrls(
   const unique = [...new Set(paths.filter(Boolean))];
   if (unique.length === 0) return {};
   try {
+    if (isLocalMode()) return await localSignedUrls(unique);
     const { data, error } = await bucket(createClient()).createSignedUrls(unique, expiresIn);
     if (error) throw error;
     const urls: Record<string, string> = {};

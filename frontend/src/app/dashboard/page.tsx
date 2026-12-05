@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SupabaseSetupNotice } from "@/components/auth/supabase-setup-notice";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { DashboardUnavailable } from "@/components/dashboard/dashboard-unavailable";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { LOCAL_SESSION_USER } from "@/lib/projects/local-user";
 import { hasSampleHouse } from "@/lib/projects/samples";
 import { loginPathFor } from "@/lib/supabase/routes";
 import { getServerSession } from "@/lib/supabase/session";
@@ -18,12 +18,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const session = await getServerSession();
 
   if (session.status === "unconfigured") {
-    return (
-      <DashboardShell>
-        <SupabaseSetupNotice className="mx-auto max-w-xl" />
-      </DashboardShell>
-    );
+    return <DashboardView initialUser={LOCAL_SESSION_USER} hasSample={hasSampleHouse()} upgradeParam={null} localMode />;
   }
+
   if (session.status === "unavailable") {
     return (
       <DashboardShell>

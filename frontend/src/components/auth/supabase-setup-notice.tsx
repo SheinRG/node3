@@ -1,4 +1,4 @@
-import { ArrowLeft, DatabaseZap } from "lucide-react";
+import { ArrowLeft, ArrowRight, MonitorSmartphone } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,8 +23,8 @@ const STEPS = [
 ];
 
 /**
- * Shown instead of auth forms and the dashboard when the Supabase env vars
- * are missing. A setup step, not an error, so the tone stays calm.
+ * Shown instead of the auth forms when Supabase isn't configured. The app
+ * still works in local demo mode, so the main action is to carry on.
  */
 export function SupabaseSetupNotice({ className }: { className?: string }) {
   return (
@@ -33,19 +33,23 @@ export function SupabaseSetupNotice({ className }: { className?: string }) {
       className={cn("rounded-2xl border bg-card p-6 shadow-soft sm:p-8", className)}
     >
       <span className="inline-flex size-10 items-center justify-center rounded-xl bg-terracotta-soft text-primary">
-        <DatabaseZap className="size-5" aria-hidden="true" />
+        <MonitorSmartphone className="size-5" aria-hidden="true" />
       </span>
       <h1 id="setup-title" className="mt-5 font-display text-3xl leading-tight">
-        Connect Supabase to continue
+        No account needed in demo mode
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Accounts and saved projects use Supabase, and it isn&apos;t configured yet. Add{" "}
-        <code className="font-mono text-[13px] text-foreground">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-        <code className="font-mono text-[13px] text-foreground">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-        <code className="font-mono text-[13px] text-foreground">.env.local</code>.
+        This copy of Facade runs without a database, so your projects and photos are saved privately in
+        this browser. Everything else works the same: regions, scale, materials, estimate and the PDF report.
       </p>
-
-      <ol className="mt-6 grid gap-3">
+      <Button asChild className="mt-6 h-11 w-full text-[15px]">
+        <Link href="/dashboard">
+          Continue to your projects
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
+      <p className="mt-8 text-sm font-medium text-foreground">To turn on accounts and cloud saving</p>
+      <ol className="mt-3 grid gap-3">
         {STEPS.map((step, index) => (
           <li key={index} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
             <span className="tabular mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-medium text-foreground">
@@ -60,7 +64,7 @@ export function SupabaseSetupNotice({ className }: { className?: string }) {
         {"NEXT_PUBLIC_SUPABASE_URL=https://xyz.supabase.co\nNEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_..."}
       </pre>
 
-      <Button asChild variant="outline" className="mt-6 h-10">
+      <Button asChild variant="ghost" className="mt-4 h-10">
         <Link href="/">
           <ArrowLeft aria-hidden="true" />
           Back to home

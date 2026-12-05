@@ -16,17 +16,19 @@ import { ErrorState } from "./error-state";
 const STEPS = ["Starting a guest session", "Creating your sample project", "Opening the editor"] as const;
 
 /** Signs in as a guest if needed, creates "Sample house" and hands over to the editor. */
-export function TrySampleFlow({ sampleId }: { sampleId: string }) {
+export function TrySampleFlow({ sampleId, localMode = false }: { sampleId: string; localMode?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
   const start = useCallback(async () => {
-    const session = await ensureSession();
-    if (!session.ok) {
-      setError(session.message);
-      return;
+    if (!localMode) {
+      const session = await ensureSession();
+      if (!session.ok) {
+        setError(session.message);
+        return;
+      }
     }
     setStep(1);
     try {
@@ -36,7 +38,7 @@ export function TrySampleFlow({ sampleId }: { sampleId: string }) {
     } catch (err) {
       setError(projectErrorMessage(err));
     }
-  }, [router, sampleId]);
+  }, [router, sampleId, localMode]);
 
   useEffect(() => {
     // Guard against React StrictMode running the effect twice (two projects).
